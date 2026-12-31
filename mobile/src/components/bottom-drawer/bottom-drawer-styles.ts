@@ -17,8 +17,11 @@ export const bottomDrawerStylesSheet = themedStyleSheet((colors) => ({
   backdropClear: {
     backgroundColor: 'transparent'
   },
+  // A page focuses it as a sheet opens by itself, which would ring the whole screen.
   backdropPressable: {
-    ...StyleSheet.absoluteFill
+    ...StyleSheet.absoluteFill,
+    outlineStyle: 'solid',
+    outlineWidth: 0
   },
   frame: {
     flex: 1
