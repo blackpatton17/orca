@@ -550,7 +550,7 @@ const settings = {
   nativeChatAutoContinueAfterUsageLimit: true,
   nativeChatAutoContinueAfterUsageLimitDefaultedOn: true,
   nativeChatInheritShellEnvironment: false,
-  agentDefaultSurface: 'chat',
+  agentDefaultSurface: process.env.FLOW==='chat'?'chat':'terminal',
   nativeChatProviders: { claude: true, codex: true, antigravity: false },
   botsEnabled: true,
   telemetry: {
@@ -577,7 +577,7 @@ const settings = {
 }
 
 const orcaData = {
-  repos:process.env.FLOW==='chat'?[]:[{id:'fixture',path:repoDir,displayName:'Sample',badgeColor:'#888888',addedAt:1}],
+  repos:[{id:'fixture',path:repoDir,displayName:'Sample',badgeColor:'#888888',addedAt:1}],
   settings,
   onboarding: { flowVersion: 4, closedAt: 1, outcome: 'completed', lastCompletedStep: 5 },
   ui: {

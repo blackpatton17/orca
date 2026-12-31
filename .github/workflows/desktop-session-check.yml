@@ -51,5 +51,5 @@ jobs:
       - name: Exercise independent profiles
         run: |
           rc=0
-          for FLOW in chat limits;do FLOW=$FLOW node "$RUNNER_TEMP/app-check/cross.mjs" || rc=1;done
+          for FLOW in chat limits keep;do FLOW=$FLOW node "$RUNNER_TEMP/app-check/cross.mjs" || rc=1;done
           exit "$rc"

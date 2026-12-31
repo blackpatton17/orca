@@ -195,7 +195,7 @@ function handleTurn(raw) {
 }
 
 drawPrompt()
-if (initialPrompt) {
+if (initialPrompt?.startsWith('MARK')) {
   setTimeout(() => handleTurn(initialPrompt), 250)
 }
 

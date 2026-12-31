@@ -29,7 +29,7 @@ await wait(600)
 const manage=p.getByText(/Manage Accounts/i).last()
 await verify();await manage.click({force:true})
 await wait(1100)
-const sw=p.getByRole('button',{name:new RegExp('^Switch.*Claude.*'+label.source,'i')}).last()
+const sw=p.locator('button[aria-label^="Switch"][aria-label*="Claude"][aria-label*="'+label.source+'" i]').last()
 await verify();await sw.press('Enter')
 await wait(3500)
 log('account status '+JSON.stringify(await p.locator('button[aria-label^="Details"]').evaluateAll(es=>es.map(e=>e.ariaLabel).filter(x=>x.includes('Claude')))))
@@ -45,6 +45,25 @@ for(let n=0;n<3;n++){
  if(!await close.isVisible())break
  await click(close);await wait(600)
 }
+await click(row.getByText('main',{exact:true}))
+await wait(1300)
+if(!await row.locator('[aria-selected=true]').count()&&await row.first().getAttribute('aria-selected')!=='true'){
+ await key(win?'Control+ArrowDown':'Meta+ArrowDown')
+ await click(row)
+}
+await wait(2200)
+
+const launch=async kind=>{
+ await click(p.locator('button[aria-label="New tab"]:visible'))
+ await wait(1250)
+ const item=p.locator('[role=menuitem][title*="Claude" i], [role=menuitem] button[title*="Claude" i]')
+ const opts=await item.evaluateAll(es=>es.map(e=>e.title))
+ log('launch choices '+JSON.stringify(opts))
+ const choice=item.nth(opts.findIndex(t=>t.toLowerCase().includes(kind)))
+ if(!opts.some(t=>t.toLowerCase().includes(kind)))throw Error('missing '+kind)
+ await verify();await choice.press('Enter')
+ await wait(3800)
+}
 if(process.env.FLOW==='chat'){
 const late=p.getByText('Set up later',{exact:true})
 if(await late.first().isVisible())await click(late)
@@ -55,7 +74,7 @@ const send=async marker=>{
 }
 const button=name=>p.getByRole('button',{name,exact:true})
 if(step==='chat'){
- await send('HistoryMarker')
+ await launch('chat');await send('HistoryMarker')
  if(!fs.existsSync(RUN+'/trace'))throw Error('no chat trace')
  await send('LimitMarker')
  await click(button('Switch account'))
@@ -73,19 +92,12 @@ if(step==='chat'){
 log('chat state '+(await p.locator('body').innerText()).split('\n').filter(t=>/Receipt|LimitMarker|HistoryMarker|AfterRestart|Switch account|Keep where|Move all/.test(t)).join('|'))
 return
 }
-await click(row.getByText('main',{exact:true}))
-await wait(1300)
-if(!await row.locator('[aria-selected=true]').count()&&await row.first().getAttribute('aria-selected')!=='true'){
- await key(win?'Control+ArrowDown':'Meta+ArrowDown')
- await click(row)
-}
-await wait(2200)
 if(step==='keep'){
 for(let i=1;i<=(win?4:2);i++){
-await key(win?'Control+t':'Meta+t');await wait(1900)
+await launch('terminal')
 const term=p.locator('.xterm:visible').last()
 await click(term)
-await verify();await p.keyboard.type('claude MARK'+i,{delay:65});await key('Enter')
+await verify();await p.keyboard.type('MARK'+i,{delay:65});await key('Enter')
 await wait(3500)
 if(!events().some(e=>e.event==='claude/prompt'&&e.text==='MARK'+i))throw Error('no turn '+i)
 }
@@ -95,15 +107,20 @@ await pick(/Bob/i)
 if(await p.locator('[data-account-move]').isVisible())await key('Enter')
 else log('OPEN no question')
 await wait(700)
-if(await p.locator('button[aria-label="Close settings"]').isVisible())await click(p.locator('button[aria-label="Close settings"]'))
+if(await p.locator('button[aria-label="Close settings"]').isVisible())await click(p.locator('button[aria-label="Close settings"]'));else await key('Escape');await wait(1400)
 log('draft visible '+(await p.locator('body').innerText()).includes('unsent draft'))
 await wait(3500)
 summary()
+if(process.env.FLOW==='limits'){
+ await pick(/Carol/i)
+ const move=p.getByRole('button',{name:/Move (all|session)/}).last()
+ if(await move.isVisible()){await verify();await move.press('Enter');await wait(25000)}
+ else log('OPEN no move choice')
+ summary()
+}
 }else{
 await wait(5500);summary()
-await pick(/Carol/i)
-await verify();await p.getByRole('button',{name:/Move (all|session)/}).last().press('Enter')
-await wait(25000);summary()
+log('restarted '+(await p.locator('body').innerText()).split('\n').filter(t=>t.startsWith('MARK')).join('|'))
 }
 }catch(e){
 summary()
