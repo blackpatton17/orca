@@ -45,9 +45,14 @@ node('prepare-run.mjs', [RUN, String(MOCK), '-', '-', '/nonexistent', '--preset'
   APP_HOME: HOME
 })
 
+const launcher=path.join(RUN,'fixture-runtime',win?'claude.exe':'claude')
+fs.mkdirSync(path.dirname(launcher),{recursive:true})
+fs.copyFileSync(process.execPath,launcher)
+fs.chmodSync(launcher,0o755)
+if(spawnSync(launcher,['--version'],{encoding:'utf8'}).status!==0)throw Error('fixture runtime')
 for(const n of 'claude agy codex cursor-agent gemini opencode grok pi droid copilot goose aider amp kimi qwen hermes antigravity cline'.split(' ')){
  const f=path.join(bin,n+(win?'.cmd':''))
- fs.writeFileSync(f,n==='claude'?(win?'@echo off\r\n"'+process.execPath+'" "'+path.join(S,'fixture.mjs')+'" %*\r\n':'#!/bin/sh\nexec "'+process.execPath+'" "'+path.join(S,'fixture.mjs')+'" "$@"\n'):(win?'@exit /b 44\r\n':'#!/bin/sh\nexit 44\n'),{mode:0o755})
+ fs.writeFileSync(f,n==='claude'?(win?'@echo off\r\n"'+launcher+'" "'+path.join(S,'fixture.mjs')+'" %*\r\n':'#!/bin/sh\nexec "'+launcher+'" "'+path.join(S,'fixture.mjs')+'" "$@"\n'):(win?'@exit /b 44\r\n':'#!/bin/sh\nexit 44\n'),{mode:0o755})
 }
 // A disposable keychain holds the invented Claude logins; prompts are counted by window owner.
 const KEY = path.join(RUN, 'temporary.keychain-db')

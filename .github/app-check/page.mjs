@@ -30,15 +30,22 @@ const manage=p.getByText(/Manage Accounts/i).last()
 await verify();await manage.click({force:true})
 await wait(1100)
 const sw=p.locator('button[aria-label^="Switch"][aria-label*="Claude"][aria-label*="'+label.source+'" i]').last()
+for(const label of ['Not now','Maybe later','Got it','Cancel']){
+ const pop=p.locator('[role=dialog] button,[role=alertdialog] button').filter({hasText:label}).first()
+ if(await pop.isVisible()){await click(pop);await wait(550)}
+}
 await verify();await sw.press('Enter')
 await wait(3500)
 log('account status '+JSON.stringify(await p.locator('button[aria-label^="Details"]').evaluateAll(es=>es.map(e=>e.ariaLabel).filter(x=>x.includes('Claude')))))
 const dialog=p.locator('[data-account-move]')
+log('dialogs '+JSON.stringify(await p.locator('[role=dialog]:visible,[role=alertdialog]:visible').evaluateAll(es=>es.map(e=>e.innerText.slice(0,140)))))
 log('question '+(await dialog.isVisible()?await dialog.innerText():'absent')+' focus '+await p.evaluate(()=>document.activeElement.innerText?.slice(0,30)))
 }
 try{
 await wait(6500)
 await key('Escape')
+const settingsClose=p.locator('button[aria-label="Close settings"]')
+if(await settingsClose.isVisible()){await click(settingsClose);await wait(1300)}
 const row=p.locator('[role=option][data-worktree-id]')
 for(let n=0;n<3;n++){
  const close=p.getByRole('button',{name:/^(Skip|Got it|Dismiss|Not now|Maybe later)$/i}).first()
@@ -58,7 +65,14 @@ const launch=async kind=>{
  await wait(1250)
  const item=p.locator('[data-agent-launch-row]').filter({hasText:/Claude/i}).first()
  log('launch '+kind+' '+(await item.innerText()).slice(0,80))
- await click(item.getByText('Claude',{exact:true}))
+ if(kind==='chat'){
+ await click(p.locator('button[aria-label="Configure Claude"]'))
+ await wait(1200)
+ const card=p.locator('[data-agent-launch-card]')
+ await click(card.locator('[contenteditable=true]'))
+ await verify();await p.keyboard.insertText('HistoryMarker')
+ await click(card.locator('button[aria-label="Launch chat"]'))
+}else await click(item.getByText('Claude',{exact:true}))
  await wait(3800)
 }
 if(process.env.FLOW==='chat'){
@@ -71,7 +85,7 @@ const send=async marker=>{
 }
 const button=name=>p.getByRole('button',{name,exact:true})
 if(step==='chat'){
- await launch('chat');await send('HistoryMarker')
+ await launch('chat');await wait(2500)
  if(!fs.existsSync(RUN+'/trace'))throw Error('no chat trace')
  await send('LimitMarker')
  await verify();await button('Switch account').last().press('Enter')
@@ -113,6 +127,7 @@ if(process.env.FLOW==='limits'){
  const move=p.getByRole('button',{name:/Move (all|session)/}).last()
  if(await move.isVisible()){await verify();await move.press('Enter');await wait(25000)}
  else log('OPEN no move choice')
+ if(await settingsClose.isVisible()){await click(settingsClose);await wait(1000)}
  summary()
 }
 }else{

@@ -46,6 +46,7 @@ jobs:
           $programs = @((Get-Command node).Source, "$PWD\node_modules\electron\dist\electron.exe", "$env:RUNNER_TEMP\out\limits\bin\claude.exe", "$env:RUNNER_TEMP\out\names\bin\claude.exe")
           $programs += Get-ChildItem 'C:\Program Files (x86)\Microsoft\Edge\Application','C:\Program Files\Google\Chrome\Application','C:\Program Files\Mozilla Firefox' -Filter *.exe -ErrorAction SilentlyContinue | ForEach-Object FullName
           $programs += "$PWD\node_modules\electron\dist\resources\bin\orca-agent-hook.exe"
+          foreach ($flow in 'limits','keep','chat') { $programs += "$env:RUNNER_TEMP\out\$flow\fixture-runtime\claude.exe" }
           foreach ($p in $programs) { New-NetFirewallRule -DisplayName "app check" -Direction Outbound -Action Block -Program $p -RemoteAddress '0.0.0.1-126.255.255.255','128.0.0.0-255.255.255.254','2000::/3' | Out-Null }
           "$($programs.Count) programs may only reach this machine"
       - name: Exercise independent profiles
