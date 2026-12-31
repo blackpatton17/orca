@@ -52,7 +52,7 @@ function isTrustedTerminalAttentionSender(
 /**
  * Forwards terminal process identity, spawn/attach, inspection, and restoration IPC channels
  * from Electron main to the backend utility process behind `ORCA_DESKTOP_CORE_OWNER=backend`.
- * In-flight calls fail once when the backend dies and are never replayed.
+ * A call already sent when the backend dies fails once and is never replayed; an unsent one waits.
  */
 export function createBackendTerminalForwarder(
   backend: BackendRuntimeControlClient,
@@ -110,7 +110,8 @@ export function createBackendTerminalForwarder(
           ...(watchedResourceWindow ? { resourceViewVisible: true } : {}),
           ...(isMainWindow !== undefined ? { isMainWindow } : {})
         },
-        controller.signal
+        controller.signal,
+        { holdUntilBack: true }
       )
     } catch (error) {
       if (

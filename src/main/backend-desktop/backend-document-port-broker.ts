@@ -52,6 +52,8 @@ export type BackendDocumentPortBrokerDeps = {
   onActivity: () => void
   openDocument?: (sender: WebContents) => Promise<string>
   onDocumentRetired: (documentId: string, reason: RetirementReason) => void
+  /** Null unless the backend is away; a request then waits for its return. */
+  untilBack?: () => Promise<void> | null
   acquireReady: (purpose: BackendConnectionPurpose) => {
     ready: Promise<void> | null
     child: UtilityProcess | null
@@ -150,6 +152,13 @@ export class BackendDocumentPortBroker {
     if (!this.deps.isDesiredRunning()) {
       document.retire()
       throw new Error('Orca is shutting down.')
+    }
+    const back = this.deps.untilBack?.()
+    if (back) {
+      await back
+      if (this.documents.get(sender.id) !== document || !document.isCurrent()) {
+        throw new Error('The document was replaced before Orca connected.')
+      }
     }
     const { ready, child } = this.deps.acquireReady(admitted.purpose)
     if (!ready) {

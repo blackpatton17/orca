@@ -15,6 +15,7 @@ import {
   type JiraImageGrantSnapshot
 } from '#shared/backend/backend-runtime-contract'
 import type { BackendPortRpcCallOptions } from '#shared/backend/backend-port-rpc'
+import type { BackendControlCallOptions } from '../../backend-desktop/backend-held-calls'
 import type { RuntimeRpcResponse } from '#shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { backendRoleMessages } from '../../backend-desktop/backend-supervisor-state'
 import { abortWhenRendererGone } from '../renderer-requests/renderer-lifetime-abort'
@@ -26,7 +27,7 @@ export type BackendRuntimeControlClient = {
     method: string,
     params: unknown,
     signal?: AbortSignal,
-    options?: BackendPortRpcCallOptions
+    options?: BackendControlCallOptions
   ): Promise<unknown>
   readRuntimeControl(
     method: string,
@@ -140,7 +141,8 @@ export function createBackendRuntimeForwarder(
               args.method === 'session.tabs.listAll' && !args.orchestration
                 ? backend.readRuntimeControl(BACKEND_RUNTIME_CALL_METHOD, params, lifetime.signal)
                 : backend.callRuntimeControl(BACKEND_RUNTIME_CALL_METHOD, params, undefined, {
-                    waitSignal: lifetime.signal
+                    waitSignal: lifetime.signal,
+                    holdUntilBack: true
                   })
             // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The private backend control peer returns the RpcDispatcher's RuntimeRpcResponse directly.
             return (await response) as RuntimeRpcResponse<unknown>
@@ -201,7 +203,7 @@ export function createBackendRuntimeForwarder(
                 connectionId
               },
               controller.signal,
-              { idleExempt: true }
+              { idleExempt: true, holdUntilBack: true }
             )
             .catch(() => {
               if (!terminalSent) {
