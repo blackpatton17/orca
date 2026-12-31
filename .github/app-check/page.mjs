@@ -24,12 +24,15 @@ const key=async k=>{await verify();await p.keyboard.press(k)}
 const events=()=>fs.existsSync(RUN+'/events')?fs.readFileSync(RUN+'/events','utf8').trim().split('\n').filter(Boolean).map(x=>JSON.parse(x)):[]
 const summary=()=>log('trace '+JSON.stringify(events().filter(e=>e.event!=='version').map(e=>[e.event,e.account,e.sessionId,e.resumed,e.eventName,e.text?.match(/MARK\d+/)?.[0]]).slice(-65)))
 const pick=async label=>{
-const direct=p.locator('button[aria-label*="Open Claude details and account switcher" i]')
-if(await direct.first().isVisible())await click(direct)
-else{await click(p.locator('button[aria-label="Usage"]'));await verify();await p.locator('[role=menuitem]').filter({hasText:/Claude/i}).first().hover()}
-await wait(700)
-await click(p.locator('[role=menu] [role=menuitem], [role=menu] [role=menuitemradio], [role=menu] button').filter({hasText:label}))
-await wait(1800)
+await click(p.locator('button[aria-label="Usage"]'))
+await wait(600)
+const manage=p.getByText(/Manage Accounts/i).last()
+await verify();await manage.click({force:true})
+await wait(1100)
+const sw=p.getByRole('button',{name:new RegExp('^Switch.*Claude.*'+label.source,'i')}).last()
+await verify();await sw.press('Enter')
+await wait(3500)
+log('account status '+JSON.stringify(await p.locator('button[aria-label^="Details"]').evaluateAll(es=>es.map(e=>e.ariaLabel).filter(x=>x.includes('Claude')))))
 const dialog=p.locator('[data-account-move]')
 log('question '+(await dialog.isVisible()?await dialog.innerText():'absent')+' focus '+await p.evaluate(()=>document.activeElement.innerText?.slice(0,30)))
 }
@@ -41,6 +44,34 @@ for(let n=0;n<3;n++){
  const close=p.getByRole('button',{name:/^(Skip|Got it|Dismiss|Not now|Maybe later)$/i}).first()
  if(!await close.isVisible())break
  await click(close);await wait(600)
+}
+if(process.env.FLOW==='chat'){
+const late=p.getByText('Set up later',{exact:true})
+if(await late.first().isVisible())await click(late)
+await wait(1000)
+const composer=p.locator('[contenteditable=true]:visible').last()
+const send=async marker=>{
+ await click(composer);await verify();await p.keyboard.insertText(marker);await key('Enter');await wait(4800)
+}
+const button=name=>p.getByRole('button',{name,exact:true})
+if(step==='chat'){
+ await send('HistoryMarker')
+ if(!fs.existsSync(RUN+'/trace'))throw Error('no chat trace')
+ await send('LimitMarker')
+ await click(button('Switch account'))
+ await wait(900)
+ const choice=p.locator('[role^=menuitem]').filter({hasText:/bob/i}).last()
+ await verify();await choice.press('Enter')
+ await wait(6000)
+ if(await button('Keep where they are').isVisible())await click(button('Keep where they are'))
+}else{
+ const thread=p.getByText('HistoryMarker',{exact:true}).first()
+ if(await thread.isVisible())await click(thread)
+ await wait(1500)
+ await send('AfterRestart')
+}
+log('chat state '+(await p.locator('body').innerText()).split('\n').filter(t=>/Receipt|LimitMarker|HistoryMarker|AfterRestart|Switch account|Keep where|Move all/.test(t)).join('|'))
+return
 }
 await click(row.getByText('main',{exact:true}))
 await wait(1300)
@@ -61,19 +92,25 @@ if(!events().some(e=>e.event==='claude/prompt'&&e.text==='MARK'+i))throw Error('
 summary()
 await verify();await p.keyboard.type('unsent draft')
 await pick(/Bob/i)
-await click(p.getByRole('button',{name:'Keep where they are'}))
+if(await p.locator('[data-account-move]').isVisible())await key('Enter')
+else log('OPEN no question')
+await wait(700)
+if(await p.locator('button[aria-label="Close settings"]').isVisible())await click(p.locator('button[aria-label="Close settings"]'))
+log('draft visible '+(await p.locator('body').innerText()).includes('unsent draft'))
 await wait(3500)
 summary()
 }else{
 await wait(5500);summary()
 await pick(/Carol/i)
-await click(p.getByRole('button',{name:/Move (all|session)/}))
+await verify();await p.getByRole('button',{name:/Move (all|session)/}).last().press('Enter')
 await wait(25000);summary()
 }
 }catch(e){
 summary()
-log('state '+(await p.locator('body').innerText()).slice(0,650).replaceAll(WT,'<project>').replaceAll(RUN,'<fixture>'))
+log('state '+(await p.locator('body').innerText()).split('\n').filter(x=>/^(Switch account|Claude|Move |Keep |Skip|Got it|Manage Accounts|Open Claude|No project|HistoryMarker|LimitMarker|Sign in|Latest model|Usage|Set up later|AfterRestart)/.test(x)).join('|'))
 log('controls '+await p.evaluate(()=>[...document.querySelectorAll('button[aria-label]')].slice(-25).map(x=>x.ariaLabel).join('|')))
 throw e
-}finally{await b.close()}
+}finally{
+if(fs.existsSync(RUN+'/trace'))for(const x of fs.readFileSync(RUN+'/trace','utf8').trim().split('\n').map(JSON.parse))log('chat '+JSON.stringify([x.sessionId,x.account,x.resume,x.reject,x.turn?.match(/HistoryMarker|LimitMarker|AfterRestart|Continue/i)?.[0],x.uuid,x.start]))
+await b.close()}
 }

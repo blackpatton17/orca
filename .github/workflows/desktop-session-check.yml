@@ -48,4 +48,8 @@ jobs:
           $programs += "$PWD\node_modules\electron\dist\resources\bin\orca-agent-hook.exe"
           foreach ($p in $programs) { New-NetFirewallRule -DisplayName "app check" -Direction Outbound -Action Block -Program $p -RemoteAddress '0.0.0.1-126.255.255.255','128.0.0.0-255.255.255.254','2000::/3' | Out-Null }
           "$($programs.Count) programs may only reach this machine"
-      - run: node "$RUNNER_TEMP/app-check/cross.mjs"
+      - name: Exercise independent profiles
+        run: |
+          rc=0
+          for FLOW in chat limits;do FLOW=$FLOW node "$RUNNER_TEMP/app-check/cross.mjs" || rc=1;done
+          exit "$rc"

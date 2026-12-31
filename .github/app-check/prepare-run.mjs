@@ -577,7 +577,7 @@ const settings = {
 }
 
 const orcaData = {
-  repos:[{id:'fixture',path:repoDir,displayName:'Sample',badgeColor:'#888888',addedAt:1}],
+  repos:process.env.FLOW==='chat'?[]:[{id:'fixture',path:repoDir,displayName:'Sample',badgeColor:'#888888',addedAt:1}],
   settings,
   onboarding: { flowVersion: 4, closedAt: 1, outcome: 'completed', lastCompletedStep: 5 },
   ui: {

@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 const S = import.meta.dirname
-const suite = 'limits'
+const suite = process.env.FLOW
 const mac = process.platform === 'darwin'
 const win = process.platform === 'win32'
 const TEMP = process.env.RUNNER_TEMP ?? ''
@@ -40,7 +40,7 @@ const start = (cmd, args, opt = {}) => {
   return c
 }
 
-const preset = suite === 'limits' ? 'b-default' : 'a2-unsaved'
+const preset = 'b-default'
 node('prepare-run.mjs', [RUN, String(MOCK), '-', '-', '/nonexistent', '--preset', preset], {
   APP_HOME: HOME
 })
@@ -120,6 +120,7 @@ const env = {
   LANG: 'en_US.UTF-8',
   DO_NOT_TRACK: '1',
   QA_RUN: RUN,
+  FLOW:suite,
   ORCA_BACKGROUND_LAUNCH: '1',
   ORCA_DISABLE_MACOS_LOGIN_SHELL: '1',
   ORCA_E2E_USER_DATA_DIR: path.join(RUN, 'userData'),
@@ -243,7 +244,7 @@ const down = async () => {
 let rc = 0
 const {drive}=await import('./page.mjs')
 try{
- for(const step of ['keep','restart']){
+ for(const step of (suite==='chat'?['chat','afterChat']:['keep','restart'])){
  await up()
  await drive({RUN,PORT,app,electron,WT,step,log})
  await down()

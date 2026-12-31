@@ -79,6 +79,7 @@ if (argv.includes('auth') && argv.includes('status')) {
   process.exit(startupAccount.email===null ? 1 : 0)
 }
 
+if(argv.includes('stream-json')){await import('./stub.cjs');await new Promise(()=>{})}
 const resumedId = opt(['--resume', '-r'])
 if(argv.includes('--resume')&&!resumedId)process.exit(45)
 const sessionId = resumedId || opt(['--session-id']) || crypto.randomUUID()
