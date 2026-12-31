@@ -248,7 +248,7 @@ try{
  await drive({RUN,PORT,app,electron,WT,step,log})
  await down()
  }
-}catch(e){rc=1;log('OPEN '+e.message.slice(0,250))}
+}catch(e){rc=1;log('OPEN '+e.message.slice(0,950))}
 await down().catch(()=>{if(app?.exitCode===null)app.kill()})
 if(mac){
   security('delete-keychain', KEY)

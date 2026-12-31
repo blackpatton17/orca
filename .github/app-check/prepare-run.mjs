@@ -279,6 +279,7 @@ const claudeDefs = [
 const claudeManagedAccounts = claudeDefs.map(({ tag, id, email, label, org, sub, tier }, i) => {
   const profileHome = join(userData, 'claude-profiles', id, 'home')
   mkdirSync(profileHome, { recursive: true, mode: 0o700 })
+  writeFileSync(join(profileHome,'..','profile.json'),JSON.stringify({version:1,accountId:id,runtime:'host'}))
   const hexTag = Buffer.from(`qa-${tag}`).toString('hex').padStart(12, '0').slice(-12)
   const accountUuid = `00000000-0000-4000-8000-${hexTag}`
   const orgUuid = `00000000-0000-4000-9000-${hexTag}`
@@ -335,9 +336,10 @@ const claudeManagedAccounts = claudeDefs.map(({ tag, id, email, label, org, sub,
     id,
     email,
     displayName: label,
-    managedAuthPath: '',
+    managedAuthPath: profileHome,
     managedAuthRuntime: 'host',
     authMethod: 'subscription-oauth',
+    claudeUser:{id:accountUuid,organizationUuid:orgUuid},
     organizationUuid: orgUuid,
     organizationName: org,
     createdAt: nowMs - 120_000 + i,
