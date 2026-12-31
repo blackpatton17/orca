@@ -18,7 +18,7 @@ process.env.WT = WT
 const { APP_COMMIT } = process.env
 const RUN = path.join(OUT, suite,process.env.CASE)
 // Each start gets its own debug port: Windows frees the old one late.
-let PORT = process.env.CASE==='fresh'?9500:9550
+let PORT = {chat:9550,limits:9580,keep:9610}[suite]
 const [MOCK, SINK] = [PORT + 1, PORT + 2]
 fs.mkdirSync(RUN, { recursive: true })
 const HOME = mac ? os.homedir() : path.join(RUN, 'home')
